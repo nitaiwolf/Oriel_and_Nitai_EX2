@@ -25,17 +25,27 @@ public class BrickerGameManager extends GameManager {
     private static final float BALL_SPEED = 300;
     private static final Renderable BORDER_RENDERABLE =
             new RectangleRenderable(new Color(24, 90, 50));
-    private static final int BRICK_WIDTH = 200;
+    private static final int BRICK_WIDTH = 80;
     private static final int BRICK_HEIGHT = 20;
+    private static final int DEFAULT_BRICK_ROWS = 7;
+    private static final int DEFAULT_BRICKS_PER_ROW = 8;
+    private final int brickRows;
+    private final int bricksPerRow;
     private Ball ball;
     private Vector2 windowDimensions;
     private WindowController windowController;
     private BasicCollisionStrategy collisionStrategy;
-    private int bricks_counter = ;
-    private static final int BRI
+    private int bricksCounter;
+
+    public BrickerGameManager(String windowTitle, Vector2 windowDimensions,
+                              int bricksPerRow, int brickRows) {
+        super(windowTitle, windowDimensions);
+        this.bricksPerRow = bricksPerRow;
+        this.brickRows = brickRows;
+    }
 
     public BrickerGameManager(String windowTitle, Vector2 windowDimensions) {
-        super(windowTitle, windowDimensions);
+        this(windowTitle, windowDimensions, DEFAULT_BRICKS_PER_ROW, DEFAULT_BRICK_ROWS);
     }
 
     @Override
@@ -133,22 +143,31 @@ public class BrickerGameManager extends GameManager {
     }
 
     private void createBricks(ImageReader imageReader, SoundReader soundReader) {
+        bricksCounter = 0;
         Renderable paddleImage = imageReader.readImage("assets/brick.png", false);
-        GameObject brick = new Brick(
-                Vector2.ZERO,
-                new Vector2(BRICK_WIDTH, BRICK_HEIGHT),
-                paddleImage,
-                collisionStrategy,
-                0,
-                0
-        );
-        gameObjects().addGameObject(brick, Layer.STATIC_OBJECTS);
 
+        for (int row = 0; row < brickRows; row++) {
+            for (int col = 0; col < bricksPerRow; col++) {
+                float x = 10 + col * (BRICK_WIDTH + 3);
+                float y = 10 + row * (BRICK_HEIGHT + 3);
+
+                Brick brick = new Brick(
+                        new Vector2(x, y),
+                        new Vector2(BRICK_WIDTH, BRICK_HEIGHT),
+                        paddleImage,
+                        collisionStrategy,
+                        row,
+                        col
+                );
+                gameObjects().addGameObject(brick, Layer.STATIC_OBJECTS);
+                bricksCounter++;
+            }
+        }
     }
 
     public void removeBricks(Brick brick) {
         gameObjects().removeGameObject(brick, Layer.STATIC_OBJECTS);
-        bricks_counter--;
+        bricksCounter--;
     }
 
     public static void main(String[] args) {
