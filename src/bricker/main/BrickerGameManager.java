@@ -234,6 +234,16 @@ public class BrickerGameManager extends GameManager {
     }
 
     public static void main(String[] args) {
-        new BrickerGameManager("Bricker", new Vector2(700, 500)).run();
+        BrickerGameManager gameManager;
+        if (args.length == 2) {
+            int bricksPerRow = Integer.parseInt(args[0]);
+            int brickRows = Integer.parseInt(args[1]);
+            gameManager = new BrickerGameManager(
+                    "Bricker", new Vector2(700, 500), bricksPerRow, brickRows);
+        } else {
+            gameManager = new BrickerGameManager(
+                    "Bricker", new Vector2(700, 500));
+        }
+        gameManager.run();
     }
 }
