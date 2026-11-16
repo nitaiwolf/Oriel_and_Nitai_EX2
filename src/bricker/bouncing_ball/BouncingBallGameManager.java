@@ -2,7 +2,7 @@ package bricker.bouncing_ball;
 
 import bricker.gameobjects.AIPaddle;
 import bricker.gameobjects.Ball;
-import bricker.gameobjects.UserPaddle;
+import bricker.gameobjects.Paddle;
 import danogl.GameManager;
 import danogl.GameObject;
 import danogl.collisions.Layer;
@@ -15,11 +15,11 @@ import danogl.util.Vector2;
 import java.awt.*;
 import java.util.Random;
 
-public class BouncingBallGameManager extends GameManager {
+public class    BouncingBallGameManager extends GameManager {
     private static final int BORDER_WIDTH = 10;
     private static final int PADDLE_HEIGHT = 20;
     private static final int PADDLE_WIDTH = 100;
-    private static final int BALL_RADIUS = 35;
+    private static final int BALL_RADIUS = 20;
     private static final float BALL_SPEED = 300;
     private static final Renderable BORDER_RENDERABLE =
             new RectangleRenderable(new Color(24, 90, 50));
@@ -106,11 +106,13 @@ public class BouncingBallGameManager extends GameManager {
     }
 
     private void createUserPaddle(Renderable paddleImage, UserInputListener inputListener, Vector2 windowDimensions) {
-        GameObject userPaddle = new UserPaddle(
+        GameObject userPaddle = new Paddle(
                 Vector2.ZERO,
                 new Vector2(PADDLE_WIDTH, PADDLE_HEIGHT),
                 paddleImage,
-                inputListener);
+                inputListener,
+                BORDER_WIDTH,
+                windowDimensions.x() - BORDER_WIDTH);
 
         userPaddle.setCenter(
                 new Vector2(windowDimensions.x()/2, (int)windowDimensions.y()-30));
