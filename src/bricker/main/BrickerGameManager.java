@@ -1,9 +1,7 @@
 package bricker.main;
 
 import bricker.brick_strategies.BasicCollisionStrategy;
-import bricker.gameobjects.Ball;
-import bricker.gameobjects.Brick;
-import bricker.gameobjects.Paddle;
+import bricker.gameobjects.*;
 import danogl.GameManager;
 import danogl.GameObject;
 import danogl.collisions.Layer;
@@ -11,9 +9,13 @@ import danogl.components.CoordinateSpace;
 import danogl.gui.*;
 import danogl.gui.rendering.RectangleRenderable;
 import danogl.gui.rendering.Renderable;
+import danogl.util.Counter;
 import danogl.util.Vector2;
 
-import java.awt.*;
+import java.awt.Color;
+import java.awt.event.KeyEvent;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 public class BrickerGameManager extends GameManager {
@@ -29,14 +31,20 @@ public class BrickerGameManager extends GameManager {
     private static final int BRICK_HEIGHT = 20;
     private static final int DEFAULT_BRICK_ROWS = 7;
     private static final int DEFAULT_BRICKS_PER_ROW = 8;
+    private static final int INITIAL_LIVES = 3;
+    private static final int MAX_LIVES = 3;//DEFAULT VALUE BY NITAI
+    private static final int HEART_SIZE = 20;
     private final int brickRows;
     private final int bricksPerRow;
+    private final List<LifeObserver> lifeObservers = new ArrayList<>();
     private Ball ball;
     private Vector2 windowDimensions;
     private WindowController windowController;
     private BasicCollisionStrategy collisionStrategy;
-    private int bricksCounter;
+    private Counter bricksCounter;
+    private UserInputListener inputListener;
     private Sound brickRemovedSound;
+    private int lives;
 
     public BrickerGameManager(String windowTitle, Vector2 windowDimensions,
                               int bricksPerRow, int brickRows) {
@@ -56,15 +64,23 @@ public class BrickerGameManager extends GameManager {
                                WindowController windowController) {
         super.initializeGame(imageReader, soundReader, inputListener, windowController);
         this.windowController = windowController;
+        this.inputListener = inputListener;
         windowDimensions = windowController.getWindowDimensions();
 
-       this.collisionStrategy = new BasicCollisionStrategy(this);
+        this.lives=INITIAL_LIVES;
+        this.lifeObservers.clear();
+        this.bricksCounter = new Counter(0);
+
+        Sound brickRemovedSound = soundReader.readSound("assets/Bubble5_4.wav");
+        this.collisionStrategy = new BasicCollisionStrategy(
+                gameObjects(), bricksCounter, brickRemovedSound);
 
         createBall(imageReader, soundReader);
         createPaddle(imageReader, inputListener);
         createBorders();
         createBackground(imageReader);
         createBricks(imageReader,  soundReader);
+        createLifeCounters(imageReader);
     }
 
     @Override
@@ -74,12 +90,25 @@ public class BrickerGameManager extends GameManager {
     }
 
     private void checkForGameEnd() {
+        String prompt = "";
+        if (bricksCounter.value() <= 0 || inputListener.isKeyPressed(KeyEvent.VK_W)) {
+            prompt = "You win! Play again?";
+        }
         // The top, left and right walls bounce the ball, so it can only leave from the bottom.
-        if (ball.getCenter().y() > windowDimensions.y()) {
-            if (windowController.openYesNoDialog("You Lose! Play again?"))
+        else if (ball.getCenter().y() > windowDimensions.y()) {
+            updateLives(-1);
+            if (lives > 0) {
+                resetBall();
+            } else {
+                prompt = "You Lose! Play again?";
+            }
+        }
+        if (!prompt.isEmpty()) {
+            if (windowController.openYesNoDialog(prompt)) {
                 windowController.resetGame();
-            else
+            } else {
                 windowController.closeWindow();
+            }
         }
     }
 
@@ -88,9 +117,11 @@ public class BrickerGameManager extends GameManager {
         Sound collisionSound = soundReader.readSound("assets/blop.wav");
         ball = new Ball(
                 Vector2.ZERO, new Vector2(BALL_RADIUS, BALL_RADIUS), ballImage, collisionSound);
-        ball.setCenter(windowDimensions.mult(0.5f));
         gameObjects().addGameObject(ball);
-
+        resetBall();
+    }
+    private void resetBall(){
+        ball.setCenter(windowDimensions.mult(0.5f));
         float ballVelX = BALL_SPEED;
         float ballVelY = BALL_SPEED;
         Random rand = new Random();
@@ -144,9 +175,7 @@ public class BrickerGameManager extends GameManager {
     }
 
     private void createBricks(ImageReader imageReader, SoundReader soundReader) {
-        bricksCounter = 0;
-        Renderable paddleImage = imageReader.readImage("assets/brick.png", false);
-        brickRemovedSound = soundReader.readSound("assets/Bubble5_4.wav");
+        Renderable brickImage = imageReader.readImage("assets/brick.png", false);
 
         for (int row = 0; row < brickRows; row++) {
             for (int col = 0; col < bricksPerRow; col++) {
@@ -156,23 +185,51 @@ public class BrickerGameManager extends GameManager {
                 Brick brick = new Brick(
                         new Vector2(x, y),
                         new Vector2(BRICK_WIDTH, BRICK_HEIGHT),
-                        paddleImage,
+                        brickImage,
                         collisionStrategy,
                         row,
                         col
                 );
                 gameObjects().addGameObject(brick, Layer.STATIC_OBJECTS);
-                bricksCounter++;
+                bricksCounter.increment();
             }
         }
     }
 
-    public void removeBricks(Brick brick) {
-        // removeGameObject returns false if the brick is already queued for removal,
-        // e.g. when two balls hit it in the same frame, so it is counted only once.
-        if (gameObjects().removeGameObject(brick, Layer.STATIC_OBJECTS)) {
-            bricksCounter--;
-            brickRemovedSound.play();
+
+    private void createLifeCounters(ImageReader imageReader) {
+        Renderable heartImage = imageReader.readImage("assets/heart.png", true);
+        float yPos = windowDimensions.y() - 30;
+
+        // תצוגה נומרית
+        NumericLifeCounter numericCounter = new NumericLifeCounter(
+                new Vector2(BORDER_WIDTH + 5, yPos),
+                new Vector2(HEART_SIZE, HEART_SIZE),
+                INITIAL_LIVES);
+        gameObjects().addGameObject(numericCounter, Layer.UI);
+        lifeObservers.add(numericCounter);
+
+        // תצוגה גרפית
+        GraphicLifeCounter graphicCounter = new GraphicLifeCounter(
+                new Vector2(BORDER_WIDTH + 30, yPos),
+                new Vector2(HEART_SIZE, HEART_SIZE),
+                heartImage,
+                gameObjects(),
+                INITIAL_LIVES,
+                MAX_LIVES);
+        gameObjects().addGameObject(graphicCounter, Layer.UI);
+        lifeObservers.add(graphicCounter);
+    }
+    public void updateLives(int delta) {
+        int newLives = Math.min(lives + delta, MAX_LIVES);
+        if (newLives == lives) {
+            return;
+        }
+        lives = newLives;
+        if (lives > 0) {
+            for (LifeObserver observer : lifeObservers) {
+                observer.onLifeChanged(lives);
+            }
         }
     }
 
