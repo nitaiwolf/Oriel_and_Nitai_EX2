@@ -1,12 +1,13 @@
-package bouncing_ball;
+package bricker.bouncing_ball;
 
-import bouncing_ball.gameobjects.AIPaddle;
-import bouncing_ball.gameobjects.Ball;
-import bouncing_ball.gameobjects.UserPaddle;
+import bricker.gameobjects.AIPaddle;
+import bricker.gameobjects.Ball;
+import bricker.gameobjects.UserPaddle;
 import danogl.GameManager;
 import danogl.GameObject;
+import danogl.collisions.Layer;
+import danogl.components.CoordinateSpace;
 import danogl.gui.*;
-import danogl.gui.rendering.OvalRenderable;
 import danogl.gui.rendering.RectangleRenderable;
 import danogl.gui.rendering.Renderable;
 import danogl.util.Vector2;
@@ -19,9 +20,9 @@ public class BouncingBallGameManager extends GameManager {
     private static final int PADDLE_HEIGHT = 20;
     private static final int PADDLE_WIDTH = 100;
     private static final int BALL_RADIUS = 35;
-    private static final float BALL_SPEED = 280;
+    private static final float BALL_SPEED = 300;
     private static final Renderable BORDER_RENDERABLE =
-            new RectangleRenderable(new Color(80, 140, 250));
+            new RectangleRenderable(new Color(24, 90, 50));
     private Ball ball;
     private Vector2 windowDimensions;
     private WindowController windowController;
@@ -51,6 +52,9 @@ public class BouncingBallGameManager extends GameManager {
 
         //create borders
         createBorders(windowDimensions);
+
+        // create background
+        createBackground(imageReader, windowDimensions);
     }
 
     @Override
@@ -123,18 +127,30 @@ public class BouncingBallGameManager extends GameManager {
     }
 
     private void createBorders(Vector2 windowDimensions) {
+        //left Border
         gameObjects().addGameObject(
                 new GameObject(
                         Vector2.ZERO,
                         new Vector2(BORDER_WIDTH, windowDimensions.y()),
                         BORDER_RENDERABLE)
         );
+        //right Border
         gameObjects().addGameObject(
                 new GameObject(
                         new Vector2(windowDimensions.x()-BORDER_WIDTH, 0),
                         new Vector2(BORDER_WIDTH, windowDimensions.y()),
                         BORDER_RENDERABLE)
         );
+        // top border?
+    }
+
+    private void createBackground(ImageReader imageReader, Vector2 windowDimensions) {
+        Renderable backgroundImage = imageReader.readImage(
+                "assets/DARK_BG2_small.jpeg", false);
+        GameObject background = new GameObject(
+                Vector2.ZERO, windowDimensions, backgroundImage);
+        background.setCoordinateSpace(CoordinateSpace.CAMERA_COORDINATES);
+        gameObjects().addGameObject(background, Layer.BACKGROUND);
     }
 
     public static void main(String[] args) {
