@@ -88,7 +88,7 @@ public class BrickerGameManager extends GameManager {
         Sound collisionSound = soundReader.readSound("assets/blop.wav");
         ball = new Ball(
                 Vector2.ZERO, new Vector2(BALL_RADIUS, BALL_RADIUS), ballImage, collisionSound);
-        ball.setCenter(windowDimensions.mult(0.2f));
+        ball.setCenter(windowDimensions.mult(0.5f));
         gameObjects().addGameObject(ball);
 
         float ballVelX = BALL_SPEED;
@@ -177,6 +177,6 @@ public class BrickerGameManager extends GameManager {
     }
 
     public static void main(String[] args) {
-        new BrickerGameManager("Bricker", new Vector2(700, 500),4,3).run();
+        new BrickerGameManager("Bricker", new Vector2(700, 500)).run();
     }
 }
