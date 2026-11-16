@@ -29,6 +29,7 @@ public class BrickerGameManager extends GameManager {
             new RectangleRenderable(new Color(24, 90, 50));
     private static final int BRICK_WIDTH = 80;
     private static final int BRICK_HEIGHT = 20;
+    private static final int BRICK_GAP = 3;
     private static final int DEFAULT_BRICK_ROWS = 7;
     private static final int DEFAULT_BRICKS_PER_ROW = 8;
     private static final int INITIAL_LIVES = 3;
@@ -43,8 +44,8 @@ public class BrickerGameManager extends GameManager {
     private BasicCollisionStrategy collisionStrategy;
     private Counter bricksCounter;
     private UserInputListener inputListener;
-    private Sound brickRemovedSound;
     private int lives;
+    private boolean winPending;
 
     public BrickerGameManager(String windowTitle, Vector2 windowDimensions,
                               int bricksPerRow, int brickRows) {
@@ -68,6 +69,7 @@ public class BrickerGameManager extends GameManager {
         windowDimensions = windowController.getWindowDimensions();
 
         this.lives=INITIAL_LIVES;
+        this.winPending = false;
         this.lifeObservers.clear();
         this.bricksCounter = new Counter(0);
 
@@ -79,7 +81,7 @@ public class BrickerGameManager extends GameManager {
         createPaddle(imageReader, inputListener);
         createBorders();
         createBackground(imageReader);
-        createBricks(imageReader,  soundReader);
+        createBricks(imageReader);
         createLifeCounters(imageReader);
     }
 
@@ -92,6 +94,13 @@ public class BrickerGameManager extends GameManager {
     private void checkForGameEnd() {
         String prompt = "";
         if (bricksCounter.value() <= 0 || inputListener.isKeyPressed(KeyEvent.VK_W)) {
+            // The last brick is already out of the object list, but the screen is only
+            // redrawn after update() returns. Wait one frame so the player sees it vanish
+            // before the dialog (which blocks) opens.
+            if (!winPending) {
+                winPending = true;
+                return;
+            }
             prompt = "You win! Play again?";
         }
         // The top, left and right walls bounce the ball, so it can only leave from the bottom.
@@ -174,17 +183,31 @@ public class BrickerGameManager extends GameManager {
         gameObjects().addGameObject(background, Layer.BACKGROUND);
     }
 
-    private void createBricks(ImageReader imageReader, SoundReader soundReader) {
+    private void createBricks(ImageReader imageReader) {
         Renderable brickImage = imageReader.readImage("assets/brick.png", false);
+
+        // The row spans the whole space between the left and right walls:
+        // the first brick touches the left wall, the last touches the right wall,
+        // and the leftover space is split equally between the gaps.
+        float innerWidth = windowDimensions.x() - 2 * BORDER_WIDTH;
+        // Shrink the bricks only if BRICK_WIDTH-wide bricks can't fit with a minimal gap.
+        float brickWidth = Math.min(BRICK_WIDTH,
+                (innerWidth - (bricksPerRow - 1) * BRICK_GAP) / bricksPerRow);
+        float horizontalGap = 0;
+        float firstBrickX = BORDER_WIDTH + (innerWidth - brickWidth) / 2; // a single brick is centered
+        if (bricksPerRow > 1) {
+            horizontalGap = (innerWidth - bricksPerRow * brickWidth) / (bricksPerRow - 1);
+            firstBrickX = BORDER_WIDTH;
+        }
 
         for (int row = 0; row < brickRows; row++) {
             for (int col = 0; col < bricksPerRow; col++) {
-                float x = 10 + col * (BRICK_WIDTH + 3);
-                float y = 10 + row * (BRICK_HEIGHT + 3);
+                float x = firstBrickX + col * (brickWidth + horizontalGap);
+                float y = BORDER_WIDTH + row * (BRICK_HEIGHT + BRICK_GAP);
 
                 Brick brick = new Brick(
                         new Vector2(x, y),
-                        new Vector2(BRICK_WIDTH, BRICK_HEIGHT),
+                        new Vector2(brickWidth, BRICK_HEIGHT),
                         brickImage,
                         collisionStrategy,
                         row,
