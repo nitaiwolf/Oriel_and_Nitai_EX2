@@ -1,6 +1,8 @@
 package bricker.main;
 
+import bricker.brick_strategies.BasicCollisionStrategy;
 import bricker.gameobjects.Ball;
+import bricker.gameobjects.Brick;
 import bricker.gameobjects.Paddle;
 import danogl.GameManager;
 import danogl.GameObject;
@@ -23,9 +25,14 @@ public class BrickerGameManager extends GameManager {
     private static final float BALL_SPEED = 300;
     private static final Renderable BORDER_RENDERABLE =
             new RectangleRenderable(new Color(24, 90, 50));
+    private static final int BRICK_WIDTH = 200;
+    private static final int BRICK_HEIGHT = 20;
     private Ball ball;
     private Vector2 windowDimensions;
     private WindowController windowController;
+    private BasicCollisionStrategy collisionStrategy;
+    private int bricks_counter = ;
+    private static final int BRI
 
     public BrickerGameManager(String windowTitle, Vector2 windowDimensions) {
         super(windowTitle, windowDimensions);
@@ -40,10 +47,13 @@ public class BrickerGameManager extends GameManager {
         this.windowController = windowController;
         windowDimensions = windowController.getWindowDimensions();
 
+       this.collisionStrategy = new BasicCollisionStrategy(this);
+
         createBall(imageReader, soundReader);
         createPaddle(imageReader, inputListener);
         createBorders();
         createBackground(imageReader);
+        createBricks(imageReader,  soundReader);
     }
 
     @Override
@@ -100,17 +110,17 @@ public class BrickerGameManager extends GameManager {
         gameObjects().addGameObject(new GameObject(
                 Vector2.ZERO,
                 new Vector2(BORDER_WIDTH, windowDimensions.y()),
-                BORDER_RENDERABLE));
+                BORDER_RENDERABLE),Layer.STATIC_OBJECTS);
         // right border
         gameObjects().addGameObject(new GameObject(
                 new Vector2(windowDimensions.x() - BORDER_WIDTH, 0),
                 new Vector2(BORDER_WIDTH, windowDimensions.y()),
-                BORDER_RENDERABLE));
+                BORDER_RENDERABLE), Layer.STATIC_OBJECTS);
         // top border
         gameObjects().addGameObject(new GameObject(
                 Vector2.ZERO,
                 new Vector2(windowDimensions.x(), BORDER_WIDTH),
-                BORDER_RENDERABLE));
+                BORDER_RENDERABLE),Layer.STATIC_OBJECTS);
     }
 
     private void createBackground(ImageReader imageReader) {
@@ -120,6 +130,25 @@ public class BrickerGameManager extends GameManager {
                 Vector2.ZERO, windowDimensions, backgroundImage);
         background.setCoordinateSpace(CoordinateSpace.CAMERA_COORDINATES);
         gameObjects().addGameObject(background, Layer.BACKGROUND);
+    }
+
+    private void createBricks(ImageReader imageReader, SoundReader soundReader) {
+        Renderable paddleImage = imageReader.readImage("assets/brick.png", false);
+        GameObject brick = new Brick(
+                Vector2.ZERO,
+                new Vector2(BRICK_WIDTH, BRICK_HEIGHT),
+                paddleImage,
+                collisionStrategy,
+                0,
+                0
+        );
+        gameObjects().addGameObject(brick, Layer.STATIC_OBJECTS);
+
+    }
+
+    public void removeBricks(Brick brick) {
+        gameObjects().removeGameObject(brick, Layer.STATIC_OBJECTS);
+        bricks_counter--;
     }
 
     public static void main(String[] args) {
