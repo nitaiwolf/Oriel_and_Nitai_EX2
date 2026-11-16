@@ -36,6 +36,7 @@ public class BrickerGameManager extends GameManager {
     private WindowController windowController;
     private BasicCollisionStrategy collisionStrategy;
     private int bricksCounter;
+    private Sound brickRemovedSound;
 
     public BrickerGameManager(String windowTitle, Vector2 windowDimensions,
                               int bricksPerRow, int brickRows) {
@@ -145,6 +146,7 @@ public class BrickerGameManager extends GameManager {
     private void createBricks(ImageReader imageReader, SoundReader soundReader) {
         bricksCounter = 0;
         Renderable paddleImage = imageReader.readImage("assets/brick.png", false);
+        brickRemovedSound = soundReader.readSound("assets/Bubble5_4.wav");
 
         for (int row = 0; row < brickRows; row++) {
             for (int col = 0; col < bricksPerRow; col++) {
@@ -166,11 +168,15 @@ public class BrickerGameManager extends GameManager {
     }
 
     public void removeBricks(Brick brick) {
-        gameObjects().removeGameObject(brick, Layer.STATIC_OBJECTS);
-        bricksCounter--;
+        // removeGameObject returns false if the brick is already queued for removal,
+        // e.g. when two balls hit it in the same frame, so it is counted only once.
+        if (gameObjects().removeGameObject(brick, Layer.STATIC_OBJECTS)) {
+            bricksCounter--;
+            brickRemovedSound.play();
+        }
     }
 
     public static void main(String[] args) {
-        new BrickerGameManager("Bricker", new Vector2(700, 500)).run();
+        new BrickerGameManager("Bricker", new Vector2(700, 500),4,3).run();
     }
 }
