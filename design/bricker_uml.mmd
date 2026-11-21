@@ -1,0 +1,208 @@
+classDiagram
+    direction TB
+
+    %% --- DanoGameLab Base Classes ---
+    class GameManager {
+        <<DanoGameLab>>
+        +initializeGame(...)
+        +update(float deltaTime)
+    }
+    class GameObject {
+        <<DanoGameLab>>
+        +onCollisionEnter(GameObject, Collision)
+        +shouldCollideWith(GameObject) boolean
+        +update(float deltaTime)
+    }
+
+    %% --- Main Package (bricker.main) ---
+    class BrickerGameManager {
+        -Ball ball
+        -Paddle mainPaddle
+        -Brick[][] bricksGrid
+        -Counter bricksCounter
+        -Counter activeExtraPaddles
+        -List~LifeObserver~ lifeObservers
+        -int lives
+        +initializeGame(...)
+        +update(float deltaTime)
+        +updateLives(int delta)
+        +main(String[] args)$
+    }
+    GameManager <|-- BrickerGameManager
+
+    %% --- GameObjects Package (bricker.gameobjects) ---
+    class Constants {
+        <<Part 2>>
+        +int MAIN_PADDLE_LAYER$
+        +int BALLS_LAYER$
+        +int EXTRA_PADDLE_LAYER$
+        +int HEARTS_LAYER$
+    }
+    class Ball {
+        -Sound collisionSound
+        +onCollisionEnter(GameObject, Collision)
+    }
+    class Puck {
+        <<Part 2>>
+        -GameObjectCollection gameObjects
+        -float windowHeight
+        +update(float deltaTime)
+    }
+    class Paddle {
+        -UserInputListener inputListener
+        +update(float deltaTime)
+    }
+    class ExtraPaddle {
+        <<Part 2>>
+        -GameObjectCollection gameObjects
+        -Counter activeExtraPaddles
+        -int collisionCount
+        +onCollisionEnter(GameObject, Collision)
+    }
+    class Brick {
+        -CollisionStrategy collisionStrategy
+        -int row
+        -int col
+        -boolean isBroken
+        +getRow() int
+        +getCol() int
+        +isBroken() boolean
+        +triggerCollision(GameObject cause)
+        +onCollisionEnter(GameObject, Collision)
+    }
+    class Heart {
+        <<Part 2>>
+        -GameObjectCollection gameObjects
+        -Consumer~Integer~ updateLivesCallback
+        -float windowHeight
+        +onCollisionEnter(GameObject, Collision)
+        +update(float deltaTime)
+    }
+    class LifeObserver {
+        <<interface>>
+        +onLifeChanged(int currentLives)
+    }
+    class GraphicLifeCounter {
+        -GameObject[] hearts
+        +onLifeChanged(int currentLives)
+    }
+    class NumericLifeCounter {
+        -TextRenderable textRenderable
+        +onLifeChanged(int currentLives)
+    }
+
+    GameObject <|-- Ball
+    Ball <|-- Puck
+    GameObject <|-- Paddle
+    Paddle <|-- ExtraPaddle
+    GameObject <|-- Brick
+    GameObject <|-- Heart
+    GameObject <|-- GraphicLifeCounter
+    GameObject <|-- NumericLifeCounter
+    LifeObserver <|.. GraphicLifeCounter
+    LifeObserver <|.. NumericLifeCounter
+
+    %% --- Strategies Package (bricker.brick_strategies) ---
+    class CollisionStrategy {
+        <<interface>>
+        +onCollision(Brick brick, GameObject otherObj)
+    }
+    class BasicCollisionStrategy {
+        -GameObjectCollection gameObjects
+        -Counter bricksCounter
+        -Sound brickRemovedSound
+        +onCollision(Brick, GameObject)
+    }
+    class PuckStrategy {
+        <<Part 2 Decorator>>
+        -CollisionStrategy wrappedStrategy
+        -GameObjectCollection gameObjects
+        -Renderable puckImage
+        -Sound collisionSound
+        -Vector2 puckDimensions
+        -float ballSpeed
+        -float windowHeight
+        +onCollision(Brick, GameObject)
+    }
+    class ExtraPaddleStrategy {
+        <<Part 2 Decorator>>
+        -CollisionStrategy wrappedStrategy
+        -GameObjectCollection gameObjects
+        -Renderable paddleImage
+        -UserInputListener inputListener
+        -Counter activeExtraPaddles
+        -Vector2 extraPaddleCenter
+        -Vector2 paddleDimensions
+        -Vector2 xBounds
+        +onCollision(Brick, GameObject)
+    }
+    class ExplodingBrickStrategy {
+        <<Part 2 Decorator>>
+        -CollisionStrategy wrappedStrategy
+        -Brick[][] bricksGrid
+        -Sound explosionSound
+        +onCollision(Brick, GameObject)
+    }
+    class ExtraLifeStrategy {
+        <<Part 2 Decorator>>
+        -CollisionStrategy wrappedStrategy
+        -GameObjectCollection gameObjects
+        -Renderable heartImage
+        -Vector2 heartDimensions
+        -Consumer~Integer~ updateLivesCallback
+        -float windowHeight
+        +onCollision(Brick, GameObject)
+    }
+    class BrickStrategyFactory {
+        <<Part 2 Factory>>
+        -CollisionStrategy basicStrategy
+        -GameObjectCollection gameObjects
+        -Renderable puckImage
+        -Sound ballCollisionSound
+        -Vector2 puckDimensions
+        -float ballSpeed
+        -float windowHeight
+        -Renderable paddleImage
+        -UserInputListener inputListener
+        -Counter activeExtraPaddles
+        -Vector2 extraPaddleCenter
+        -Vector2 paddleDimensions
+        -Vector2 xBounds
+        -Brick[][] bricksGrid
+        -Sound explosionSound
+        -Renderable heartImage
+        -Vector2 heartDimensions
+        -Consumer~Integer~ updateLivesCallback
+        +getStrategy() CollisionStrategy
+    }
+
+    CollisionStrategy <|.. BasicCollisionStrategy
+    CollisionStrategy <|.. PuckStrategy
+    CollisionStrategy <|.. ExtraPaddleStrategy
+    CollisionStrategy <|.. ExplodingBrickStrategy
+    CollisionStrategy <|.. ExtraLifeStrategy
+
+    %% --- Relationships ---
+    BrickerGameManager *-- Ball : creates/holds
+    BrickerGameManager *-- Paddle : creates/holds
+    BrickerGameManager *-- Brick : manages grid
+    BrickerGameManager o-- LifeObserver : notifies
+    BrickerGameManager ..> BrickStrategyFactory : initializes once & uses
+    BrickerGameManager ..> Constants : configures layers
+
+    Brick o-- CollisionStrategy : delegates hit
+    PuckStrategy o-- CollisionStrategy : wraps
+    ExtraPaddleStrategy o-- CollisionStrategy : wraps
+    ExplodingBrickStrategy o-- CollisionStrategy : wraps
+    ExtraLifeStrategy o-- CollisionStrategy : wraps
+
+    Puck ..> Constants : uses layer
+    PuckStrategy ..> Puck : spawns
+    PuckStrategy ..> Constants : uses layer
+    ExtraPaddle ..> Constants : uses layer
+    ExtraPaddleStrategy ..> ExtraPaddle : spawns
+    ExtraPaddleStrategy ..> Constants : uses layer
+    Heart ..> Constants : uses layer
+    ExtraLifeStrategy ..> Heart : passes callback & spawns
+    ExtraLifeStrategy ..> Constants : uses layer
+    BrickStrategyFactory ..> CollisionStrategy : instantiates
