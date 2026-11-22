@@ -30,15 +30,12 @@ public class ExtraPaddle extends Paddle{
         this.activeExtraPaddles = activeExtraPaddles;
     }
 
-
     public void onCollisionEnter(GameObject other, Collision collision){
         super.onCollisionEnter(other, collision);
         collisionCount++;
         if(collisionCount>=MAX_COLLISION){
-            gameObjects.removeGameObject(this);
+            gameObjects.removeGameObject(this, Constants.EXTRA_PADDLE_LAYER);
             activeExtraPaddles.decrement();
         }
-
-
     }
 }

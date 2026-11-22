@@ -2,6 +2,7 @@ package bricker.main;
 
 import bricker.brick_strategies.BasicCollisionStrategy;
 import bricker.gameobjects.*;
+
 import danogl.GameManager;
 import danogl.GameObject;
 import danogl.collisions.Layer;
@@ -17,6 +18,8 @@ import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+
+import static bricker.gameobjects.Constants.*;
 
 public class BrickerGameManager extends GameManager {
     private static final int BORDER_WIDTH = 10;
@@ -83,6 +86,32 @@ public class BrickerGameManager extends GameManager {
         createBackground(imageReader);
         createBricks(imageReader);
         createLifeCounters(imageReader);
+
+        //Balls collision
+        gameObjects().layers().shouldLayersCollide(BALLS_LAYER, Layer.STATIC_OBJECTS, true);
+        gameObjects().layers().shouldLayersCollide(BALLS_LAYER, MAIN_PADDLE_LAYER, true);
+        gameObjects().layers().shouldLayersCollide(BALLS_LAYER, EXTRA_PADDLE_LAYER, true);
+        gameObjects().layers().shouldLayersCollide(BALLS_LAYER, BALLS_LAYER, true);
+        gameObjects().layers().shouldLayersCollide(BALLS_LAYER, HEARTS_LAYER, false);
+
+        //hearts collision
+        gameObjects().layers().shouldLayersCollide(
+                Constants.HEARTS_LAYER, Constants.MAIN_PADDLE_LAYER, true);
+        gameObjects().layers().shouldLayersCollide(
+                Constants.HEARTS_LAYER, Layer.STATIC_OBJECTS, false);
+        gameObjects().layers().shouldLayersCollide(
+                Constants.HEARTS_LAYER, Constants.BALLS_LAYER, false);
+        gameObjects().layers().shouldLayersCollide(
+                Constants.HEARTS_LAYER, Constants.EXTRA_PADDLE_LAYER, false);
+        gameObjects().layers().shouldLayersCollide(
+                Constants.HEARTS_LAYER, Constants.HEARTS_LAYER, false);
+
+        // ExtraPaddle collision
+        gameObjects().layers().shouldLayersCollide(EXTRA_PADDLE_LAYER, BALLS_LAYER, true);
+        gameObjects().layers().shouldLayersCollide(EXTRA_PADDLE_LAYER, Layer.STATIC_OBJECTS, true);
+        gameObjects().layers().shouldLayersCollide(EXTRA_PADDLE_LAYER, HEARTS_LAYER, false);
+
+
     }
 
     @Override
@@ -126,7 +155,7 @@ public class BrickerGameManager extends GameManager {
         Sound collisionSound = soundReader.readSound("assets/blop.wav");
         ball = new Ball(
                 Vector2.ZERO, new Vector2(BALL_RADIUS, BALL_RADIUS), ballImage, collisionSound);
-        gameObjects().addGameObject(ball);
+        gameObjects().addGameObject(ball, BALLS_LAYER);
         resetBall();
     }
     private void resetBall(){
@@ -153,7 +182,7 @@ public class BrickerGameManager extends GameManager {
         paddle.setCenter(new Vector2(
                 windowDimensions.x() / 2,
                 windowDimensions.y() - PADDLE_DISTANCE_FROM_BOTTOM));
-        gameObjects().addGameObject(paddle);
+        gameObjects().addGameObject(paddle, MAIN_PADDLE_LAYER);
     }
 
     private void createBorders() {

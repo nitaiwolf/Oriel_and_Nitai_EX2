@@ -1,6 +1,7 @@
 package bricker.brick_strategies;
 
 import bricker.gameobjects.Brick;
+import bricker.gameobjects.Constants;
 import bricker.gameobjects.Puck;
 import danogl.GameObject;
 import danogl.collisions.GameObjectCollection;
@@ -52,7 +53,7 @@ public class PuckStrategy  implements CollisionStrategy{
             float velocityY = (float) Math.sin(angle) * ballSpeed;
             puck.setVelocity(new Vector2(velocityX, velocityY));
 
-            gameObjects.addGameObject(puck);
+            gameObjects.addGameObject(puck, Constants.BALLS_LAYER);
         }
     }
 }
