@@ -43,7 +43,7 @@ public class Puck extends Ball {
     public void update(float deltaTime) {
         super.update(deltaTime);
         if (getCenter().y() > windowHeight) {
-            gameObjects.removeGameObject(this, Constants.BALLS_LAYER);
+            gameObjects.removeGameObject(this);
         }
     }
 }
