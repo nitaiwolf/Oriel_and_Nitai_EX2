@@ -204,7 +204,7 @@ public class BrickerTests {
                     && near(p.getCenter().y(), brick.getCenter().y()), "puck not at brick center");
             check(near(p.getDimensions().x(), 15) && near(p.getDimensions().y(), 15),
                     "puck size " + p.getDimensions() + " (ball is 20, 3/4 is 15)");
-            check(near(p.getVelocity().magnitude(), 300), "puck speed " + p.getVelocity().magnitude());
+            check(near(p.getVelocity().magnitude(), ballSpeed()), "puck speed " + p.getVelocity().magnitude());
             check(p.getVelocity().y() >= 0, "direction outside the course's snippet range");
         }
         check(g.bricksCounter().value() == 55, "brick not counted");
@@ -414,7 +414,8 @@ public class BrickerTests {
         check(g.lives() == 2, "lives " + g.lives());
         check(near(g.ball().getCenter().x(), 350) && near(g.ball().getCenter().y(), 250),
                 "ball not reset to the center");
-        check(near(g.ball().getVelocity().magnitude(), (float) Math.sqrt(2) * 300), "ball speed after reset");
+        check(near(g.ball().getVelocity().magnitude(), (float) Math.sqrt(2) * ballSpeed()),
+                "ball speed after reset");
         check(g.window.dialogs.isEmpty(), "dialog opened too early");
     }
 
@@ -730,6 +731,13 @@ public class BrickerTests {
         double share = counts.getOrDefault(name, 0) / (double) total;
         check(Math.abs(share - expected) < 0.01,
                 String.format("%s share %.3f, expected %.3f", name, share, expected));
+    }
+
+    /** The game's BALL_SPEED constant, so the tests follow any speed change. */
+    static float ballSpeed() throws Exception {
+        Field f = BrickerGameManager.class.getDeclaredField("BALL_SPEED");
+        f.setAccessible(true);
+        return f.getFloat(null);
     }
 
     static boolean near(float a, float b) {
