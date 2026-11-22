@@ -7,41 +7,50 @@ import danogl.util.Vector2;
 
 import java.awt.event.KeyEvent;
 
+/**
+ * A paddle the player moves left and right with the arrow keys.
+ * It never moves past the given x limits.
+ */
 public class Paddle extends GameObject {
-    private static final float MOVEMENT_SPEED = 400;
-    private UserInputListener inputListener;
+    private static final float MOVEMENT_SPEED = 450;
+    private final UserInputListener inputListener;
     private final float minX;
     private final float maxX;
 
     /**
-     * Construct a new GameObject instance.
-     *  @param topLeftCorner Position of the object, in window coordinates (pixels).
-     *                      Note that (0,0) is the top-left corner of the window.
-     * @param dimensions    Width and height in window coordinates.
-     * @param renderable    The renderable representing the object. Can be null, in which case
-     * @param inputListener
+     * Creates a paddle.
+     *
+     * @param topLeftCorner Position of the paddle, in window coordinates (pixels).
+     * @param dimensions    The paddle's width and height.
+     * @param renderable    The paddle's image.
+     * @param inputListener Keyboard input, used to read the arrow keys.
      * @param minX          The paddle's left edge never goes left of this x.
      * @param maxX          The paddle's right edge never goes right of this x.
      */
     public Paddle(Vector2 topLeftCorner, Vector2 dimensions,
-                      Renderable renderable, UserInputListener inputListener,
-                      float minX, float maxX) {
+                  Renderable renderable, UserInputListener inputListener,
+                  float minX, float maxX) {
         super(topLeftCorner, dimensions, renderable);
         this.inputListener = inputListener;
         this.minX = minX;
         this.maxX = maxX;
     }
 
+    /**
+     * Keeps the paddle inside its limits and sets its velocity from the arrow keys.
+     *
+     * @param deltaTime The time since the last frame, in seconds.
+     */
     @Override
     public void update(float deltaTime) {
         super.update(deltaTime);
         keepInsideLimits();
 
         Vector2 movementDir = Vector2.ZERO;
-        if(inputListener.isKeyPressed(KeyEvent.VK_LEFT)) {
+        if (inputListener.isKeyPressed(KeyEvent.VK_LEFT)) {
             movementDir = movementDir.add(Vector2.LEFT);
         }
-        if(inputListener.isKeyPressed(KeyEvent.VK_RIGHT)) {
+        if (inputListener.isKeyPressed(KeyEvent.VK_RIGHT)) {
             movementDir = movementDir.add(Vector2.RIGHT);
         }
         setVelocity(movementDir.mult(MOVEMENT_SPEED));
