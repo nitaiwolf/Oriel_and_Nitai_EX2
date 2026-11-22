@@ -54,7 +54,7 @@ public class BrickerGameManager extends GameManager {
                               int bricksPerRow, int brickRows) {
         super(windowTitle, windowDimensions);
         this.bricksPerRow = bricksPerRow;
-        this.brickRows = brickRows;
+
     }
 
     public BrickerGameManager(String windowTitle, Vector2 windowDimensions) {
