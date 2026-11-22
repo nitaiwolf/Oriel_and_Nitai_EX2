@@ -32,7 +32,7 @@ public class BrickerGameManager extends GameManager {
     private static final int PADDLE_WIDTH = 100;
     private static final int PADDLE_DISTANCE_FROM_BOTTOM = 30;
     private static final int BALL_RADIUS = 20;
-    private static final float BALL_SPEED = 300;
+    private static final float BALL_SPEED = 280;
     private static final float PUCK_SIZE_FACTOR = 0.75f;
     private static final int BRICK_WIDTH = 80;
     private static final int BRICK_HEIGHT = 20;
